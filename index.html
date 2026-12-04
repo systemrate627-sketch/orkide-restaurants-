@@ -93,6 +93,20 @@
             flex-shrink: 0;
         }
 
+        .header-status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 800;
+            background: rgba(245, 158, 11, 0.14);
+            color: var(--neon-amber);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            margin-right: 6px;
+        }
+
         .sync-pill {
             display: inline-flex;
             align-items: center;
@@ -328,6 +342,27 @@
 
         .status-toggle-btn:hover { transform: scale(1.04); }
 
+        .promo-preview-box {
+            background: rgba(0, 0, 0, 0.34);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .saved-message-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-card);
+            border-radius: 11px;
+            padding: 8px 11px;
+            margin-top: 8px;
+            font-size: 11.5px;
+        }
+
         .modal {
             display: none;
             position: fixed;
@@ -453,6 +488,32 @@
             border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
         }
         .shift-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+        /* PDF Printable Sheet Layer */
+        #pdfRenderStage {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 660px;
+            background: #ffffff;
+            color: #0f172a;
+            z-index: -1;
+            opacity: 0;
+            pointer-events: none;
+            padding: 16px;
+        }
+        #pdfRenderStage.capturing {
+            z-index: 99999;
+            opacity: 1;
+            pointer-events: auto;
+            overflow: visible;
+        }
+        #pdfRenderSheet {
+            width: 628px;
+            margin: 0 auto;
+            background: #ffffff;
+            color: #0f172a;
+        }
     </style>
 </head>
 <body>
@@ -465,8 +526,11 @@
                     <i class="fa-solid fa-utensils"></i>
                 </div>
                 <div>
-                    <h1 id="headerBrandTitle" style="font-size:16px; font-weight:900; color:white;">مدیریت جامع رستوران ارکیده</h1>
-                    <span id="headerBrandSub" style="font-size:10.5px; color:var(--text-muted); display:block;">Orkideh Restaurant Control Suite</span>
+                    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <h1 id="headerBrandTitle" style="font-size:16px; font-weight:900; color:white;">مدیریت جامع رستوران ارکیده</h1>
+                        <span id="headerServiceChip" class="header-status-chip"><i class="fa-solid fa-circle-check"></i> باز و آماده پذیرش</span>
+                    </div>
+                    <span id="headerBrandSub" style="font-size:10.5px; color:var(--text-muted); display:block;">اصالت طعم ایرانی و لحظه‌های ماندگار</span>
                 </div>
             </div>
 
@@ -580,7 +644,7 @@
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
                 <div class="glass-card">
                     <h3 style="font-size:15px; font-weight:800; color:var(--neon-green); margin-bottom:16px;">
-                        <i class="fa-solid fa-sack-dollar"></i> خلاصه مالی و سود برآوردی (رستوران ارکیده)
+                        <i class="fa-solid fa-sack-dollar"></i> خلاصه مالی و سود ناخالص / خالص (رستوران ارکیده)
                     </h3>
                     <div style="display:flex; flex-direction:column; gap:12px;">
                         <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:12px; display:flex; justify-content:space-between;">
@@ -592,8 +656,15 @@
                             <strong id="finTodayTotal" style="color:var(--neon-green);">۰ تومان</strong>
                         </div>
                         <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:12px; display:flex; justify-content:space-between;">
-                            <span style="color:var(--text-muted); font-size:12px;">سود ناخالص برآوردی منو:</span>
-                            <strong id="finTodayProfit" style="color:var(--neon-amber);">۰ تومان</strong>
+                            <span style="color:var(--text-muted); font-size:12px;">سود ناخالص برآوردی:</span>
+                            <strong id="finGrossProfit" style="color:var(--neon-amber);">۰ تومان</strong>
+                        </div>
+                        <div style="background:rgba(16, 185, 129, 0.08); border:1px solid rgba(16, 185, 129, 0.28); padding:12px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <span style="color:#fff; font-size:12.5px; font-weight:800; display:block;">سود خالص برآوردی:</span>
+                                <span id="finOverheadNote" style="font-size:10.5px; color:var(--text-muted);">پس از کسر هزینه‌های سربار و مالیات</span>
+                            </div>
+                            <strong id="finNetProfit" style="color:var(--neon-green); font-size:15px;">۰ تومان</strong>
                         </div>
                     </div>
                 </div>
@@ -662,7 +733,7 @@
                 <div class="glass-card" style="border-top: 3px solid var(--neon-purple);">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                         <h3 id="shiftFormTitle" style="font-size:15px; font-weight:800; color:var(--neon-purple);">
-                            <i class="fa-solid fa-cash-register"></i> ثبت و تسویه شیفت (POS و نقدی)
+                            <i class="fa-solid fa-cash-register"></i> ثبت و تسویه شیفت (POS و نقدی دخل)
                         </h3>
                         <button type="button" id="cancelShiftEditBtn" class="btn btn-secondary" style="display:none; padding:4px 8px; font-size:11px;" onclick="resetShiftForm()">انصراف از ویرایش</button>
                     </div>
@@ -727,7 +798,7 @@
                                 <strong id="prevCashSales" style="color:var(--neon-green);">۰ تومان</strong>
                             </div>
                             <div class="shift-row">
-                                <span style="color:var(--text-muted);">وجه نقد شمارش‌شده واقعی:</span>
+                                <span style="color:var(--text-muted);">وجه نقد شمارش‌شده واقعی در دخل:</span>
                                 <strong id="prevActualCash" style="color:var(--neon-amber);">۰ تومان</strong>
                             </div>
                             <div class="shift-row">
@@ -735,14 +806,14 @@
                                 <strong id="prevPosSales" style="color:#c084fc;">۰ تومان</strong>
                             </div>
                             <div class="shift-row" style="background:rgba(6, 182, 212, 0.08); padding:8px; border-radius:8px; border:1px solid rgba(6, 182, 212, 0.25);">
-                                <span style="color:var(--neon-cyan); font-weight:bold;">مجموع کل فروش شیفت:</span>
+                                <span style="color:var(--neon-cyan); font-weight:bold;">مجموع کل فروش شیفت (POS + نقد دخل):</span>
                                 <strong id="prevTotalShiftSales" style="color:var(--neon-cyan); font-size:14px;">۰ تومان</strong>
                             </div>
                         </div>
                     </div>
 
                     <div id="discrepancyBanner" style="margin-top:16px; padding:14px; border-radius:12px; text-align:center; background:rgba(16, 185, 129, 0.15); border:1px solid rgba(16, 185, 129, 0.4);">
-                        <span style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">وضعیت تراز نقدی صندوق:</span>
+                        <span style="font-size:11px; color:var(--text-muted); display:block; margin-bottom:4px;">وضعیت تراز نقدی صندوق (نقد دخل نسبت به نقد سیستمی):</span>
                         <strong id="prevDiscrepancyText" style="font-size:15px; color:var(--neon-green);">بدون مغایرت نقدی</strong>
                     </div>
                 </div>
@@ -751,7 +822,7 @@
             <div class="glass-card" style="padding:0; overflow:hidden;">
                 <div style="padding:16px; background:rgba(0,0,0,0.4); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                     <h3 style="font-size:15px; font-weight:800; color:white;">تاریخچه شیفت‌های تسویه‌شده</h3>
-                    <span style="font-size:11px; color:var(--text-muted);">امکان ویرایش، حذف و دانلود PDF گزارش</span>
+                    <span style="font-size:11px; color:var(--text-muted);">مجموع کل فروش شامل POS و وجه نقد شمارش‌شده در دخل است</span>
                 </div>
                 <div class="table-container" style="border:none;">
                     <table class="custom-table">
@@ -760,9 +831,9 @@
                                 <th>تاریخ و نوبت</th>
                                 <th>صندوق‌دار</th>
                                 <th>فروش کارتخوان (POS)</th>
-                                <th>فروش نقدی</th>
-                                <th>مجموع کل فروش</th>
-                                <th>وجه شمارش‌شده</th>
+                                <th>فروش نقدی سیستمی</th>
+                                <th>وجه نقد دخل</th>
+                                <th>مجموع کل فروش شیفت</th>
                                 <th>وضعیت مغایرت</th>
                                 <th>عملیات مدیر</th>
                             </tr>
@@ -785,6 +856,7 @@
                         <tr>
                             <th>شماره فاکتور</th>
                             <th>شماره میز / مهمان</th>
+                            <th>اقلام ثبت‌شده</th>
                             <th>تاریخ صدور</th>
                             <th>مبلغ کل (تومان)</th>
                             <th>روش پرداخت</th>
@@ -798,36 +870,101 @@
 
         <!-- SECTION 7: RESTAURANT SETTINGS & FULL BACKUP -->
         <div id="tab-settings" class="view-section">
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap:20px;">
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap:20px;">
                 <div class="glass-card" style="border-top: 3px solid var(--neon-amber);">
                     <h3 style="font-size:15px; font-weight:800; color:var(--neon-amber); margin-bottom:16px;">
-                        <i class="fa-solid fa-sliders"></i> تنظیمات هویت رستوران و فاکتور
+                        <i class="fa-solid fa-sliders"></i> تنظیمات هدر، هویت رستوران، پیام منو و فاکتور
                     </h3>
                     <form id="restaurantSettingsForm" onsubmit="saveRestaurantSettings(event)">
-                        <div class="form-group">
-                            <label>نام رستوران (در هدر و فاکتورها)</label>
-                            <input type="text" id="setBrandName" class="form-control" required>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            <div class="form-group">
+                                <label>نام رستوران (در هدر و منو) *</label>
+                                <input type="text" id="setBrandName" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label>وضعیت فعلی پذیرش (در هدر و منو)</label>
+                                <select id="setServiceStatus" class="form-control">
+                                    <option value="باز و آماده پذیرش">باز و آماده پذیرش</option>
+                                    <option value="شلوغ و با تأخیر کوتاه">شلوغ و با تأخیر کوتاه</option>
+                                    <option value="بسته موقت">بسته موقت</option>
+                                </select>
+                            </div>
                         </div>
+
                         <div class="form-group">
-                            <label>شعار یا توضیح کوتاه مجموعه</label>
+                            <label>توضیح / شعار زیر عنوان هدر و منوی مشتری</label>
                             <input type="text" id="setBrandTagline" class="form-control">
                         </div>
+
+                        <!-- باکس مدیریت پیام‌ها و پیشنهاد ویژه روی منوی مشتری (با ویرایش و حذف) -->
+                        <div class="promo-preview-box">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                                <span style="font-size:12.5px; font-weight:800; color:var(--neon-amber);">
+                                    <i class="fa-solid fa-bullhorn"></i> پیام‌های منوی مشتری و پیشنهاد سرآشپز
+                                </span>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button type="button" class="btn btn-green" style="padding:4px 9px; font-size:11px;" onclick="addOrUpdateMenuMessage()">
+                                        <i class="fa-solid fa-plus"></i> <span id="msgActionBtnLabel">افزودن به لیست پیام‌ها</span>
+                                    </button>
+                                    <button type="button" class="btn btn-danger" style="padding:4px 9px; font-size:11px;" onclick="clearPromoAndChefPick()">
+                                        <i class="fa-solid fa-trash"></i> حذف پیام فعال و پیشنهاد
+                                    </button>
+                                </div>
+                            </div>
+
+                            <input type="hidden" id="editingMessageId">
+                            <div class="form-group">
+                                <label>متن پیام ویژه بالای منوی مشتری</label>
+                                <input type="text" id="setSpecialBanner" class="form-control" placeholder="مثلاً: سرو داغ کباب‌های ارکیده با برنج ایرانی تازه...">
+                            </div>
+
+                            <div class="form-group" style="margin-bottom:6px;">
+                                <label>غذای پیشنهاد ویژه سرآشپز روی منوی مشتری</label>
+                                <select id="setChefSpecialId" class="form-control"></select>
+                            </div>
+
+                            <div id="savedMenuMessagesList"></div>
+                        </div>
+
                         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
                             <div class="form-group">
                                 <label>ساعات پذیرایی</label>
                                 <input type="text" id="setWorkingHours" class="form-control">
                             </div>
                             <div class="form-group">
+                                <label>شماره تماس رستوران</label>
+                                <input type="text" id="setPhone" class="form-control" placeholder="021-...">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>آدرس کوتاه رستوران (برای چاپ روی فاکتور)</label>
+                            <input type="text" id="setAddress" class="form-control" placeholder="آدرس شعبه...">
+                        </div>
+
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                            <div class="form-group">
                                 <label>مالیات / حق سرویس فاکتور (٪)</label>
                                 <input type="number" id="setTaxPercent" class="form-control" min="0" max="50" value="0">
                             </div>
+                            <div class="form-group">
+                                <label>هزینه‌های سربار / عملیاتی (تومان)</label>
+                                <input type="number" id="setOperatingCost" class="form-control" min="0" value="0">
+                            </div>
                         </div>
+
+                        <div class="form-group">
+                            <label>متن تشکر پایانی فاکتور</label>
+                            <input type="text" id="setInvoiceFooter" class="form-control" placeholder="از همراهی شما سپاسگزاریم؛ نوش جان!">
+                        </div>
+
                         <div class="form-group">
                             <label>آدرس آنلاین منوی مشتری (برای ساخت QR میزها)</label>
                             <input type="text" id="setCustomerMenuUrl" class="form-control" style="direction:ltr; text-align:left;" placeholder="https://...">
                         </div>
+
                         <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:11px;">
-                            <i class="fa-solid fa-floppy-disk"></i> ذخیره تنظیمات رستوران
+                            <i class="fa-solid fa-floppy-disk"></i> ذخیره تنظیمات و ارسال به منوی مشتری
                         </button>
                     </form>
                 </div>
@@ -835,19 +972,19 @@
                 <div class="glass-card" style="border-top: 3px solid var(--neon-cyan); display:flex; flex-direction:column; justify-content:space-between;">
                     <div>
                         <h3 style="font-size:15px; font-weight:800; color:var(--neon-cyan); margin-bottom:10px;">
-                            <i class="fa-solid fa-database"></i> پشتیبان‌گیری کامل و انتقال اطلاعات
+                            <i class="fa-solid fa-database"></i> پشتیبان‌گیری کامل اختصاصی (.orkbak)
                         </h3>
                         <p style="font-size:12px; color:var(--text-muted); line-height:1.7; margin-bottom:18px;">
-                            کارفرما می‌تواند در هر لحظه از کل منو، دسته‌بندی‌ها، فاکتورها، باشگاه مشتریان، انبار و تنظیمات یک فایل پشتیبان بگیرد یا روی دستگاه دیگری بازیابی کند.
+                            نسخه پشتیبان کامل از تمام آیتم‌ها (تنظیمات، پیام‌ها و پیشنهاد ویژه، دسته‌ها، منو، فاکتورها، باشگاه مشتریان، انبار و شیفت‌ها) با قالب اختصاصی متنیِ <strong style="color:#fff;">.orkbak</strong> (غیر از JSON) ذخیره و بازیابی می‌شود.
                         </p>
 
                         <div style="display:flex; flex-direction:column; gap:10px;">
                             <button type="button" class="btn btn-green" style="justify-content:center; padding:12px;" onclick="exportFullBackup()">
-                                <i class="fa-solid fa-download"></i> دانلود فایل پشتیبان کامل (JSON)
+                                <i class="fa-solid fa-download"></i> دانلود فایل پشتیبان کامل (.orkbak)
                             </button>
                             <label class="btn btn-secondary" style="justify-content:center; padding:12px; cursor:pointer;">
-                                <i class="fa-solid fa-upload" style="color:var(--neon-amber);"></i> بازیابی اطلاعات از فایل پشتیبان
-                                <input type="file" id="importBackupInput" accept=".json" style="display:none;" onchange="importFullBackup(event)">
+                                <i class="fa-solid fa-upload" style="color:var(--neon-amber);"></i> بازیابی اطلاعات از فایل (.orkbak)
+                                <input type="file" id="importBackupInput" accept=".orkbak,.txt" style="display:none;" onchange="importFullBackup(event)">
                             </label>
                         </div>
                     </div>
@@ -863,8 +1000,10 @@
 
     </div>
 
-    <!-- Hidden Shift Print Container for PDF Export -->
-    <div id="hiddenShiftPrintContainer" style="display:none;"></div>
+    <!-- Dedicated PDF Render Stage -->
+    <div id="pdfRenderStage">
+        <div id="pdfRenderSheet"></div>
+    </div>
 
     <!-- MODAL 1: Add/Edit Product -->
     <div class="modal" id="productModal">
@@ -901,7 +1040,7 @@
 
     <!-- MODAL 2: Bulk Price Adjustment -->
     <div class="modal" id="bulkPriceModal">
-        <div class="modal-content" style="max-width:440px;">
+        <div class="modal-content" style="max-width:460px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
                 <h3 style="font-size:16px; font-weight:800; color:#c4b5fd;"><i class="fa-solid fa-wand-magic-sparkles"></i> تغییر گروهی قیمت منو</h3>
                 <i class="fa-solid fa-xmark" style="cursor:pointer; color:var(--text-muted);" onclick="closeBulkPriceModal()"></i>
@@ -923,6 +1062,14 @@
                         <label>مقدار (مثبت افزایش / منفی کاهش)</label>
                         <input type="number" id="bulkChangeVal" class="form-control" placeholder="مثلاً: 10 یا -5" required>
                     </div>
+                </div>
+                <div class="form-group">
+                    <label>گرد کردن قیمت نهایی</label>
+                    <select id="bulkRoundStep" class="form-control">
+                        <option value="1000">رند به نزدیک‌ترین ۱,۰۰۰ تومان</option>
+                        <option value="5000">رند به نزدیک‌ترین ۵,۰۰۰ تومان</option>
+                        <option value="1">بدون گرد کردن (دقیق)</option>
+                    </select>
                 </div>
                 <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
                     <button type="button" class="btn btn-secondary" onclick="closeBulkPriceModal()">انصراف</button>
@@ -949,10 +1096,10 @@
             <div style="background:rgba(0,0,0,0.3); padding:12px; border-radius:12px; margin-bottom:14px; display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
                 <select id="invSelectProduct" class="form-control" style="flex:2; min-width:180px;"></select>
                 <input type="number" id="invAddQty" class="form-control" value="1" min="1" style="width:75px;">
-                <button class="btn btn-primary" onclick="addInvoiceItem()"><i class="fa-solid fa-plus"></i> افزودن به فاکتور</button>
+                <button type="button" class="btn btn-primary" onclick="addInvoiceItem()"><i class="fa-solid fa-plus"></i> افزودن به فاکتور</button>
             </div>
 
-            <div style="max-height:160px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--border-card); border-radius:10px;">
+            <div style="max-height:175px; overflow-y:auto; margin-bottom:14px; border:1px solid var(--border-card); border-radius:10px;">
                 <table class="custom-table">
                     <thead>
                         <tr>
@@ -970,8 +1117,8 @@
             <div id="printableInvoiceArea" style="background:#fff; color:#000; padding:18px; border-radius:12px; font-family:'Vazirmatn', sans-serif;"></div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
-                <button class="btn btn-secondary" onclick="closeInvoiceModal()">انصراف</button>
-                <button class="btn btn-green" onclick="saveAndDownloadInvoicePDF()"><i class="fa-solid fa-file-pdf"></i> ذخیره فاکتور و دانلود PDF</button>
+                <button type="button" class="btn btn-secondary" onclick="closeInvoiceModal()">انصراف</button>
+                <button type="button" class="btn btn-green" onclick="saveAndDownloadInvoicePDF()"><i class="fa-solid fa-file-pdf"></i> ذخیره فاکتور و دانلود PDF</button>
             </div>
         </div>
     </div>
@@ -1076,8 +1223,8 @@
 
     <script>
         // تنظیمات JSONBin اختصاصی رستوران ارکیده (Bin جدید را اینجا قرار دهید)
-        const JSONBIN_BIN_ID = 'REPLACE_WITH_ORKIDEH_BIN_ID';
-        const JSONBIN_MASTER_KEY = 'REPLACE_WITH_YOUR_JSONBIN_MASTER_KEY';
+        const JSONBIN_BIN_ID = '6b12ad3175de94618d42ea52';
+        const JSONBIN_MASTER_KEY = '$2a$10$mf3r36QgdJgv.oRG9zF/geYcgRtJVyG/phGsWgB8FdsZem1Sb4k.6';
         const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
 
         const orkidehSyncChannel = new BroadcastChannel('orkideh_restaurant_sync_channel');
@@ -1085,8 +1232,19 @@
         const defaultSettings = {
             brandName: 'رستوران ارکیده',
             brandTagline: 'اصالت طعم ایرانی و لحظه‌های ماندگار',
+            serviceStatus: 'باز و آماده پذیرش',
+            specialBanner: 'سرو داغ غذاهای ایرانی و کباب‌های ارکیده با برنج تازه',
+            savedMessages: [
+                { id: 'm1', text: 'سرو داغ غذاهای ایرانی و کباب‌های ارکیده با برنج تازه' },
+                { id: 'm2', text: 'امشب مهمان عطر زعفران قائنات و کباب‌های ذغالی ارکیده باشید' }
+            ],
+            chefSpecialId: '101',
             workingHours: '۱۲:۰۰ الی ۲۴:۰۰',
+            phone: '',
+            address: '',
             taxPercent: 0,
+            operatingCost: 0,
+            invoiceFooter: 'از همراهی شما با رستوران ارکیده سپاسگزاریم؛ نوش جان!',
             customerMenuUrl: ''
         };
 
@@ -1100,6 +1258,9 @@
         ];
 
         let restaurantSettings = { ...defaultSettings, ...(JSON.parse(localStorage.getItem('orkideh_settings')) || {}) };
+        if (!Array.isArray(restaurantSettings.savedMessages)) {
+            restaurantSettings.savedMessages = [...defaultSettings.savedMessages];
+        }
         let categories = JSON.parse(localStorage.getItem('orkideh_categories')) || [...defaultCategories];
         let products = JSON.parse(localStorage.getItem('orkideh_products')) || [...defaultProducts];
         let invoices = JSON.parse(localStorage.getItem('orkideh_invoices')) || [];
@@ -1134,6 +1295,9 @@
                 updatedAt: updatedAtTs,
                 brandName: restaurantSettings.brandName,
                 brandTagline: restaurantSettings.brandTagline,
+                serviceStatus: restaurantSettings.serviceStatus,
+                specialBanner: restaurantSettings.specialBanner,
+                chefSpecialId: restaurantSettings.chefSpecialId || '',
                 workingHours: restaurantSettings.workingHours,
                 categories: [...categories],
                 products: products.map(p => ({
@@ -1200,14 +1364,10 @@
             try {
                 const res = await fetch(`${JSONBIN_URL}/latest`, {
                     method: 'GET',
-                    headers: {
-                        'X-Master-Key': JSONBIN_MASTER_KEY
-                    },
+                    headers: { 'X-Master-Key': JSONBIN_MASTER_KEY },
                     cache: 'no-store'
                 });
-                if (!res.ok) {
-                    throw new Error(`HTTP ${res.status}`);
-                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const json = await res.json();
                 const record = json && json.record ? json.record : null;
                 if (!record) {
@@ -1236,13 +1396,9 @@
                     }));
                 }
 
-                if (remoteCats.length > 0) {
-                    categories = [...remoteCats];
-                }
+                if (remoteCats.length > 0) categories = [...remoteCats];
                 products.forEach(p => {
-                    if (p.category && !categories.includes(p.category)) {
-                        categories.push(p.category);
-                    }
+                    if (p.category && !categories.includes(p.category)) categories.push(p.category);
                 });
 
                 if (record.updatedAt) {
@@ -1253,6 +1409,7 @@
                 localStorage.setItem('orkideh_products', JSON.stringify(products));
                 localStorage.setItem('orkideh_categories', JSON.stringify(categories));
                 refreshCategoryFilters();
+                applyBrandUI();
                 renderAdminTable();
                 setAdminCloudBadge('ok', `ابری متصل (${products.length} آیتم)`);
             } catch (err) {
@@ -1261,36 +1418,206 @@
             }
         }
 
+        function populateChefSpecialSelect() {
+            const select = document.getElementById('setChefSpecialId');
+            if (!select) return;
+            select.innerHTML = `<option value="">بدون پیشنهاد ویژه (غیرفعال)</option>` +
+                products.map(p => `<option value="${p.id}">${p.name} (${new Intl.NumberFormat('fa-IR').format(p.price)} تومان)</option>`).join('');
+            select.value = restaurantSettings.chefSpecialId || '';
+        }
+
+        function renderSavedMessagesList() {
+            const box = document.getElementById('savedMenuMessagesList');
+            if (!box) return;
+            const list = restaurantSettings.savedMessages || [];
+            if (!list.length) {
+                box.innerHTML = `<div style="font-size:11px; color:var(--text-muted); margin-top:8px;">پیام ذخیره شده‌ای وجود ندارد.</div>`;
+                return;
+            }
+            box.innerHTML = list.map(m => {
+                const isActive = (restaurantSettings.specialBanner || '').trim() === m.text.trim();
+                return `
+                    <div class="saved-message-row">
+                        <div style="flex:1; color:#e2e8f0; line-height:1.5;">
+                            ${m.text}
+                            ${isActive ? `<span class="badge" style="background:rgba(16,185,129,0.16); color:var(--neon-green); padding:1px 7px; margin-right:6px;">فعال روی منو</span>` : ''}
+                        </div>
+                        <div style="display:flex; gap:5px; flex-shrink:0;">
+                            <button type="button" class="btn btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="activateMenuMessage('${m.id}')" title="اعمال روی منوی مشتری">فعال‌سازی</button>
+                            <button type="button" class="btn btn-secondary" style="padding:4px 8px; font-size:10.5px;" onclick="startEditMenuMessage('${m.id}')" title="ویرایش"><i class="fa-solid fa-pen"></i></button>
+                            <button type="button" class="btn btn-danger" style="padding:4px 8px; font-size:10.5px;" onclick="deleteMenuMessage('${m.id}')" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.addOrUpdateMenuMessage = function() {
+            const input = document.getElementById('setSpecialBanner');
+            const editIdEl = document.getElementById('editingMessageId');
+            const text = (input.value || '').trim();
+            if (!text) {
+                showToast('ابتدا متن پیام را وارد کنید.', true);
+                return;
+            }
+
+            if (!Array.isArray(restaurantSettings.savedMessages)) {
+                restaurantSettings.savedMessages = [];
+            }
+
+            if (editIdEl.value) {
+                restaurantSettings.savedMessages = restaurantSettings.savedMessages.map(m =>
+                    String(m.id) === String(editIdEl.value) ? { ...m, text } : m
+                );
+                editIdEl.value = '';
+                document.getElementById('msgActionBtnLabel').innerText = 'افزودن به لیست پیام‌ها';
+                showToast('پیام ویرایش شد.');
+            } else {
+                restaurantSettings.savedMessages.unshift({ id: String(Date.now()), text });
+                showToast('پیام به لیست پیام‌ها اضافه شد.');
+            }
+
+            restaurantSettings.specialBanner = text;
+            localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
+            renderSavedMessagesList();
+            saveLocalData(true, 'پیام در منوی مشتری بروزرسانی شد.');
+        };
+
+        window.startEditMenuMessage = function(id) {
+            const msg = (restaurantSettings.savedMessages || []).find(m => String(m.id) === String(id));
+            if (!msg) return;
+            document.getElementById('editingMessageId').value = msg.id;
+            document.getElementById('setSpecialBanner').value = msg.text;
+            document.getElementById('msgActionBtnLabel').innerText = 'ذخیره ویرایش پیام';
+            document.getElementById('setSpecialBanner').focus();
+        };
+
+        window.activateMenuMessage = function(id) {
+            const msg = (restaurantSettings.savedMessages || []).find(m => String(m.id) === String(id));
+            if (!msg) return;
+            restaurantSettings.specialBanner = msg.text;
+            document.getElementById('setSpecialBanner').value = msg.text;
+            localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
+            renderSavedMessagesList();
+            saveLocalData(true, 'پیام انتخاب‌شده روی منوی مشتری فعال شد.');
+        };
+
+        window.deleteMenuMessage = function(id) {
+            const msg = (restaurantSettings.savedMessages || []).find(m => String(m.id) === String(id));
+            if (!msg) return;
+            restaurantSettings.savedMessages = (restaurantSettings.savedMessages || []).filter(m => String(m.id) !== String(id));
+            if ((restaurantSettings.specialBanner || '').trim() === msg.text.trim()) {
+                restaurantSettings.specialBanner = '';
+                document.getElementById('setSpecialBanner').value = '';
+            }
+            if (String(document.getElementById('editingMessageId').value) === String(id)) {
+                document.getElementById('editingMessageId').value = '';
+                document.getElementById('msgActionBtnLabel').innerText = 'افزودن به لیست پیام‌ها';
+            }
+            localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
+            renderSavedMessagesList();
+            saveLocalData(true, 'پیام حذف و تغییرات به منوی مشتری ارسال شد.');
+        };
+
         function applyBrandUI() {
-            document.getElementById('headerBrandTitle').innerText = `مدیریت جامع ${restaurantSettings.brandName}`;
-            document.getElementById('headerBrandSub').innerText = restaurantSettings.brandTagline || 'Orkideh Restaurant Control Suite';
-            document.title = `پنل مدیریت جامع ${restaurantSettings.brandName}`;
+            const brandName = restaurantSettings.brandName || defaultSettings.brandName;
+            const tagline = restaurantSettings.brandTagline || defaultSettings.brandTagline;
+            const serviceStatus = restaurantSettings.serviceStatus || defaultSettings.serviceStatus;
+
+            document.getElementById('headerBrandTitle').innerText = `مدیریت جامع ${brandName}`;
+            document.getElementById('headerBrandSub').innerText = tagline;
+            document.getElementById('headerServiceChip').innerHTML = `<i class="fa-solid fa-circle-check"></i> ${serviceStatus}`;
+            document.title = `پنل مدیریت جامع ${brandName}`;
 
             const previewLink = document.getElementById('previewCustomerLink');
             if (previewLink) {
                 previewLink.href = restaurantSettings.customerMenuUrl ? restaurantSettings.customerMenuUrl : 'index.html';
             }
 
-            document.getElementById('setBrandName').value = restaurantSettings.brandName;
-            document.getElementById('setBrandTagline').value = restaurantSettings.brandTagline;
+            populateChefSpecialSelect();
+            renderSavedMessagesList();
+
+            document.getElementById('setBrandName').value = brandName;
+            document.getElementById('setServiceStatus').value = serviceStatus;
+            document.getElementById('setBrandTagline').value = tagline;
+            document.getElementById('setSpecialBanner').value = restaurantSettings.specialBanner || '';
+            document.getElementById('setChefSpecialId').value = restaurantSettings.chefSpecialId || '';
             document.getElementById('setWorkingHours').value = restaurantSettings.workingHours;
+            document.getElementById('setPhone').value = restaurantSettings.phone || '';
+            document.getElementById('setAddress').value = restaurantSettings.address || '';
             document.getElementById('setTaxPercent').value = restaurantSettings.taxPercent || 0;
+            document.getElementById('setOperatingCost').value = restaurantSettings.operatingCost || 0;
+            document.getElementById('setInvoiceFooter').value = restaurantSettings.invoiceFooter || '';
             document.getElementById('setCustomerMenuUrl').value = restaurantSettings.customerMenuUrl || '';
         }
+
+        window.clearPromoAndChefPick = function() {
+            showCustomDialog({
+                title: 'حذف پیام فعال و پیشنهاد ویژه منو',
+                message: 'آیا پیام ویژه فعال بالای منو و پیشنهاد ویژه سرآشپز حذف و در منوی مشتری غیرفعال شوند؟',
+                confirmText: 'حذف پیام و پیشنهاد',
+                onConfirm: () => {
+                    restaurantSettings.specialBanner = '';
+                    restaurantSettings.chefSpecialId = '';
+                    document.getElementById('editingMessageId').value = '';
+                    document.getElementById('msgActionBtnLabel').innerText = 'افزودن به لیست پیام‌ها';
+                    localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
+                    applyBrandUI();
+                    saveLocalData(true, 'پیام فعال و پیشنهاد ویژه حذف و به منوی مشتری ارسال شد.');
+                }
+            });
+        };
 
         window.saveRestaurantSettings = function(e) {
             e.preventDefault();
             restaurantSettings = {
+                ...restaurantSettings,
                 brandName: document.getElementById('setBrandName').value.trim() || defaultSettings.brandName,
+                serviceStatus: document.getElementById('setServiceStatus').value,
                 brandTagline: document.getElementById('setBrandTagline').value.trim() || defaultSettings.brandTagline,
+                specialBanner: document.getElementById('setSpecialBanner').value.trim(),
+                chefSpecialId: document.getElementById('setChefSpecialId').value,
                 workingHours: document.getElementById('setWorkingHours').value.trim() || defaultSettings.workingHours,
+                phone: document.getElementById('setPhone').value.trim(),
+                address: document.getElementById('setAddress').value.trim(),
                 taxPercent: Math.max(0, Number(document.getElementById('setTaxPercent').value) || 0),
+                operatingCost: Math.max(0, Number(document.getElementById('setOperatingCost').value) || 0),
+                invoiceFooter: document.getElementById('setInvoiceFooter').value.trim(),
                 customerMenuUrl: document.getElementById('setCustomerMenuUrl').value.trim()
             };
             localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
             applyBrandUI();
-            saveLocalData(true, 'تنظیمات رستوران ذخیره و همگام‌سازی شد.');
+            if (document.getElementById('tab-financials').classList.contains('active')) {
+                renderFinancials();
+            }
+            saveLocalData(true, 'تنظیمات هدر و رستوران ذخیره و همگام‌سازی شد.');
         };
+
+        function encodeOrkBak(dataObj) {
+            const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(dataObj))));
+            const wrapped = b64.match(/.{1,76}/g).join('\n');
+            return [
+                'ORKIDEH_RESTAURANT_BACKUP_V1',
+                `CREATED_AT: ${new Date().toISOString()}`,
+                'PAYLOAD_START',
+                wrapped,
+                'PAYLOAD_END'
+            ].join('\n');
+        }
+
+        function decodeOrkBak(textContent) {
+            const clean = String(textContent || '').trim();
+            const startTag = 'PAYLOAD_START';
+            const endTag = 'PAYLOAD_END';
+            const sIdx = clean.indexOf(startTag);
+            const eIdx = clean.indexOf(endTag);
+            if (sIdx === -1 || eIdx === -1 || eIdx <= sIdx) {
+                throw new Error('INVALID_HEADER');
+            }
+            const b64Clean = clean.slice(sIdx + startTag.length, eIdx).replace(/\s+/g, '');
+            const jsonStr = decodeURIComponent(escape(atob(b64Clean)));
+            return JSON.parse(jsonStr);
+        }
 
         window.exportFullBackup = function() {
             const backupPayload = {
@@ -1304,14 +1631,15 @@
                 ingredients,
                 shifts
             };
-            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+            const bakText = encodeOrkBak(backupPayload);
+            const blob = new Blob([bakText], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Orkideh_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.download = `Orkideh_Backup_${new Date().toISOString().slice(0, 10)}.orkbak`;
             a.click();
             URL.revokeObjectURL(url);
-            showToast('فایل پشتیبان کامل دانلود شد.');
+            showToast('فایل پشتیبان کامل (.orkbak) دانلود شد.');
         };
 
         window.importFullBackup = function(event) {
@@ -1320,7 +1648,7 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 try {
-                    const parsed = JSON.parse(e.target.result);
+                    const parsed = decodeOrkBak(e.target.result);
                     if (Array.isArray(parsed.categories)) categories = parsed.categories;
                     if (Array.isArray(parsed.products)) products = parsed.products;
                     if (Array.isArray(parsed.invoices)) invoices = parsed.invoices;
@@ -1333,9 +1661,9 @@
                     applyBrandUI();
                     refreshCategoryFilters();
                     renderAdminTable();
-                    saveLocalData(true, 'اطلاعات پشتیبان با موفقیت بازیابی و همگام شد.');
+                    saveLocalData(true, 'اطلاعات پشتیبان (.orkbak) با موفقیت بازیابی و همگام شد.');
                 } catch (err) {
-                    showToast('فایل پشتیبان معتبر نیست.', true);
+                    showToast('فایل پشتیبان (.orkbak) معتبر نیست.', true);
                 } finally {
                     event.target.value = '';
                 }
@@ -1352,6 +1680,7 @@
                     categories = [...defaultCategories];
                     products = [...defaultProducts];
                     refreshCategoryFilters();
+                    applyBrandUI();
                     renderAdminTable();
                     saveLocalData(true, 'منوی پیش‌فرض رستوران ارکیده بازگردانی شد.');
                 }
@@ -1503,10 +1832,14 @@
             filtered.forEach(p => {
                 const profit = p.price - (p.cost || 0);
                 const isAvailable = p.status === 'موجود';
+                const isChefSpecial = String(restaurantSettings.chefSpecialId) === String(p.id);
                 tbody.innerHTML += `
                     <tr>
                         <td>
-                            <div style="font-weight:800; color:white;">${p.name}</div>
+                            <div style="font-weight:800; color:white; display:flex; align-items:center; gap:6px;">
+                                <span>${p.name}</span>
+                                ${isChefSpecial ? `<span class="badge" style="background:rgba(245,158,11,0.18); color:var(--neon-amber); padding:2px 8px;">پیشنهاد ویژه</span>` : ''}
+                            </div>
                             ${p.desc ? `<div style="font-size:11px; color:var(--text-muted); max-width:260px; overflow:hidden; text-overflow:ellipsis;">${p.desc}</div>` : ''}
                         </td>
                         <td><span class="badge" style="background:rgba(255,255,255,0.06); color:var(--neon-cyan);">${p.category}</span></td>
@@ -1534,6 +1867,7 @@
             select.innerHTML = `<option value="همه">کل منوی رستوران (${products.length} آیتم)</option>` +
                 categories.map(c => `<option value="${c}">فقط دسته «${c}»</option>`).join('');
             document.getElementById('bulkChangeVal').value = '';
+            document.getElementById('bulkRoundStep').value = '1000';
             document.getElementById('bulkPriceModal').classList.add('active');
         };
 
@@ -1544,15 +1878,21 @@
             const targetCat = document.getElementById('bulkTargetCat').value;
             const changeType = document.getElementById('bulkChangeType').value;
             const val = Number(document.getElementById('bulkChangeVal').value) || 0;
+            const roundStep = Math.max(1, Number(document.getElementById('bulkRoundStep').value) || 1);
             if (val === 0) return;
 
             products = products.map(p => {
                 if (targetCat !== 'همه' && p.category !== targetCat) return p;
                 let updatedPrice = p.price;
                 if (changeType === 'percent') {
-                    updatedPrice = Math.round((p.price * (1 + val / 100)) / 1000) * 1000;
+                    updatedPrice = p.price * (1 + val / 100);
                 } else {
                     updatedPrice = p.price + val;
+                }
+                if (roundStep > 1) {
+                    updatedPrice = Math.round(updatedPrice / roundStep) * roundStep;
+                } else {
+                    updatedPrice = Math.round(updatedPrice);
                 }
                 return { ...p, price: Math.max(0, updatedPrice) };
             });
@@ -1564,9 +1904,35 @@
 
         window.renderFinancials = function() {
             const todayTotal = invoices.reduce((acc, inv) => acc + inv.totalAmount, 0);
-            document.getElementById('finTodayCount').innerText = `${invoices.length} فاکتور`;
+            const productMap = new Map(products.map(p => [String(p.id), p]));
+
+            let invoiceCostTotal = 0;
+            invoices.forEach(inv => {
+                if (Array.isArray(inv.items) && inv.items.length > 0) {
+                    inv.items.forEach(it => {
+                        const prod = productMap.get(String(it.id));
+                        const unitCost = prod ? (Number(prod.cost) || 0) : (Number(it.cost) || 0);
+                        invoiceCostTotal += unitCost * (Number(it.qty) || 1);
+                    });
+                } else {
+                    invoiceCostTotal += Math.round((Number(inv.totalAmount) || 0) * 0.52);
+                }
+            });
+
+            const grossProfit = todayTotal - invoiceCostTotal;
+            const overheadCost = Number(restaurantSettings.operatingCost) || 0;
+            const netProfit = grossProfit - overheadCost;
+
+            document.getElementById('finTodayCount').innerText = `${new Intl.NumberFormat('fa-IR').format(invoices.length)} فاکتور`;
             document.getElementById('finTodayTotal').innerText = `${new Intl.NumberFormat('fa-IR').format(todayTotal)} تومان`;
-            document.getElementById('finTodayProfit').innerText = `${new Intl.NumberFormat('fa-IR').format(Math.round(todayTotal * 0.48))} تومان`;
+            document.getElementById('finGrossProfit').innerText = `${new Intl.NumberFormat('fa-IR').format(grossProfit)} تومان`;
+            document.getElementById('finOverheadNote').innerText = overheadCost > 0
+                ? `پس از کسر ${new Intl.NumberFormat('fa-IR').format(overheadCost)} تومان هزینه سربار`
+                : 'سود ناخالص منهای هزینه‌های سربار تنظیم‌شده';
+
+            const netEl = document.getElementById('finNetProfit');
+            netEl.innerText = `${new Intl.NumberFormat('fa-IR').format(netProfit)} تومان`;
+            netEl.style.color = netProfit >= 0 ? 'var(--neon-green)' : 'var(--neon-rose)';
 
             const container = document.getElementById('categoryFinancialList');
             container.innerHTML = categories.map(cat => {
@@ -1781,7 +2147,7 @@
             const cashSales = Number(document.getElementById('shiftCashSales').value) || 0;
             const actualCash = Number(document.getElementById('shiftActualCash').value) || 0;
 
-            const totalShiftSales = posSales + cashSales;
+            const totalShiftSales = posSales + actualCash;
             const discrepancy = actualCash - cashSales;
 
             document.getElementById('prevCashSales').innerText = new Intl.NumberFormat('fa-IR').format(cashSales) + ' تومان';
@@ -1822,7 +2188,7 @@
                     statusHtml = `<span class="badge" style="background:rgba(244,63,94,0.15); color:var(--neon-rose);">کسری: ${new Intl.NumberFormat('fa-IR').format(sh.discrepancy)}</span>`;
                 }
 
-                const totalSales = sh.posSales + sh.cashSales;
+                const totalSales = (Number(sh.posSales) || 0) + (Number(sh.actualCash) || 0);
 
                 return `
                     <tr>
@@ -1833,8 +2199,8 @@
                         <td style="font-weight:bold; color:var(--neon-amber);">${sh.cashier}</td>
                         <td>${new Intl.NumberFormat('fa-IR').format(sh.posSales)} تومان</td>
                         <td>${new Intl.NumberFormat('fa-IR').format(sh.cashSales)} تومان</td>
-                        <td style="color:var(--neon-cyan); font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(totalSales)} تومان</td>
-                        <td style="font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(sh.actualCash)} تومان</td>
+                        <td style="color:var(--neon-amber); font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(sh.actualCash)} تومان</td>
+                        <td style="color:var(--neon-cyan); font-weight:900;">${new Intl.NumberFormat('fa-IR').format(totalSales)} تومان</td>
                         <td>${statusHtml}</td>
                         <td>
                             <div style="display:flex; gap:6px;">
@@ -1904,7 +2270,7 @@
         window.resetShiftForm = function() {
             document.getElementById('shiftForm').reset();
             document.getElementById('editShiftId').value = '';
-            document.getElementById('shiftFormTitle').innerHTML = `<i class="fa-solid fa-cash-register"></i> ثبت و تسویه شیفت (POS و نقدی)`;
+            document.getElementById('shiftFormTitle').innerHTML = `<i class="fa-solid fa-cash-register"></i> ثبت و تسویه شیفت (POS و نقدی دخل)`;
             document.getElementById('cancelShiftEditBtn').style.display = 'none';
             document.getElementById('shiftSubmitBtn').innerHTML = `<i class="fa-solid fa-check-double"></i> ثبت و بستن شیفت`;
             updateLiveShiftPreview();
@@ -1923,53 +2289,91 @@
             });
         };
 
-        window.downloadShiftPDF = function(idx) {
+        async function exportElementToCleanPDF(htmlContent, filename, pdfFormat = 'a4') {
+            const stage = document.getElementById('pdfRenderStage');
+            const sheet = document.getElementById('pdfRenderSheet');
+            const prevScrollX = window.scrollX || 0;
+            const prevScrollY = window.scrollY || 0;
+
+            sheet.innerHTML = htmlContent;
+            stage.classList.add('capturing');
+            window.scrollTo(0, 0);
+
+            if (document.fonts && document.fonts.ready) {
+                try { await document.fonts.ready; } catch (_) {}
+            }
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise(r => setTimeout(r, 220));
+
+            const targetWidth = 628;
+            const targetHeight = Math.max(sheet.scrollHeight, sheet.offsetHeight, 480);
+
+            const opt = {
+                margin: [10, 10, 10, 10],
+                filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    logging: false,
+                    backgroundColor: '#ffffff',
+                    scrollX: 0,
+                    scrollY: 0,
+                    x: 0,
+                    y: 0,
+                    width: targetWidth,
+                    height: targetHeight,
+                    windowWidth: 660,
+                    windowHeight: targetHeight + 40
+                },
+                jsPDF: { unit: 'mm', format: pdfFormat, orientation: 'portrait' }
+            };
+
+            try {
+                await html2pdf().from(sheet).set(opt).save();
+            } finally {
+                stage.classList.remove('capturing');
+                sheet.innerHTML = '';
+                window.scrollTo(prevScrollX, prevScrollY);
+            }
+        }
+
+        window.downloadShiftPDF = async function(idx) {
             const sh = shifts[idx];
             if(!sh) return;
 
-            const totalSales = sh.posSales + sh.cashSales;
-            const container = document.getElementById('hiddenShiftPrintContainer');
-            container.style.display = 'block';
-            container.innerHTML = `
-                <div style="background:#fff; color:#000; padding:24px; font-family:'Vazirmatn', sans-serif; direction:rtl;">
-                    <div style="border-bottom:2px solid #d97706; padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center;">
+            const totalSales = (Number(sh.posSales) || 0) + (Number(sh.actualCash) || 0);
+            const html = `
+                <div style="background:#ffffff; color:#0f172a; padding:20px; font-family:'Vazirmatn', Tahoma, sans-serif; direction:rtl; text-align:right;">
+                    <div style="border-bottom:2px solid #d97706; padding-bottom:10px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center;">
                         <div>
-                            <h2 style="margin:0; font-size:20px; color:#0f172a;">${restaurantSettings.brandName}</h2>
-                            <p style="margin:4px 0 0 0; font-size:12px; color:#64748b;">برگه رسمی تسویه حساب صندوق شیفت</p>
+                            <h2 style="margin:0; font-size:19px; color:#0f172a;">${restaurantSettings.brandName}</h2>
+                            <p style="margin:4px 0 0 0; font-size:12px; color:#475569;">برگه رسمی تسویه حساب صندوق شیفت</p>
                         </div>
-                        <div style="text-align:left; font-size:12px;">
-                            <p><strong>تاریخ ثبت:</strong> ${sh.date}</p>
-                            <p><strong>نوبت:</strong> ${sh.period}</p>
+                        <div style="text-align:left; font-size:11.5px; color:#334155;">
+                            <div><strong>تاریخ ثبت:</strong> ${sh.date}</div>
+                            <div style="margin-top:3px;"><strong>نوبت:</strong> ${sh.period}</div>
                         </div>
                     </div>
-                    <table style="width:100%; border-collapse:collapse; margin-bottom:16px; font-size:13px;">
-                        <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>صندوق‌دار:</strong></td><td style="padding:8px; border:1px solid #cbd5e1;">${sh.cashier}</td></tr>
-                        <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>فروش کارتخوان (POS):</strong></td><td style="padding:8px; border:1px solid #cbd5e1;">${new Intl.NumberFormat('fa-IR').format(sh.posSales)} تومان</td></tr>
-                        <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>فروش نقدی سیستمی:</strong></td><td style="padding:8px; border:1px solid #cbd5e1;">${new Intl.NumberFormat('fa-IR').format(sh.cashSales)} تومان</td></tr>
-                        <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>مجموع کل فروش شیفت:</strong></td><td style="padding:8px; border:1px solid #cbd5e1; font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(totalSales)} تومان</td></tr>
-                        <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>وجه نقد شمارش‌شده واقعی:</strong></td><td style="padding:8px; border:1px solid #cbd5e1; font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(sh.actualCash)} تومان</td></tr>
-                        <tr><td style="padding:8px; border:1px solid #cbd5e1; background:#fffbeb;"><strong>مغایرت صندوق:</strong></td><td style="padding:8px; border:1px solid #cbd5e1; font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(sh.discrepancy)} تومان</td></tr>
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:14px; font-size:12.5px;">
+                        <tr><td style="padding:8px 10px; border:1px solid #cbd5e1; background:#f8fafc; width:45%;"><strong>صندوق‌دار</strong></td><td style="padding:8px 10px; border:1px solid #cbd5e1;">${sh.cashier}</td></tr>
+                        <tr><td style="padding:8px 10px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>فروش کارتخوان (POS)</strong></td><td style="padding:8px 10px; border:1px solid #cbd5e1;">${new Intl.NumberFormat('fa-IR').format(sh.posSales)} تومان</td></tr>
+                        <tr><td style="padding:8px 10px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>فروش نقدی سیستمی</strong></td><td style="padding:8px 10px; border:1px solid #cbd5e1;">${new Intl.NumberFormat('fa-IR').format(sh.cashSales)} تومان</td></tr>
+                        <tr><td style="padding:8px 10px; border:1px solid #cbd5e1; background:#f8fafc;"><strong>وجه نقد شمارش‌شده واقعی در دخل</strong></td><td style="padding:8px 10px; border:1px solid #cbd5e1; font-weight:700;">${new Intl.NumberFormat('fa-IR').format(sh.actualCash)} تومان</td></tr>
+                        <tr><td style="padding:8px 10px; border:1px solid #cbd5e1; background:#ecfeff;"><strong>مجموع کل فروش شیفت (POS + نقد دخل)</strong></td><td style="padding:8px 10px; border:1px solid #cbd5e1; font-weight:700;">${new Intl.NumberFormat('fa-IR').format(totalSales)} تومان</td></tr>
+                        <tr><td style="padding:8px 10px; border:1px solid #cbd5e1; background:#fffbeb;"><strong>مغایرت نقدی صندوق (نقد دخل نسبت به نقد سیستمی)</strong></td><td style="padding:8px 10px; border:1px solid #cbd5e1; font-weight:700;">${new Intl.NumberFormat('fa-IR').format(sh.discrepancy)} تومان</td></tr>
                     </table>
-                    <p style="font-size:12px; color:#475569; margin-bottom:24px;"><strong>یادداشت:</strong> ${sh.notes || 'بدون یادداشت'}</p>
-                    <div style="display:flex; justify-content:space-between; margin-top:30px; font-size:12px; text-align:center;">
-                        <div style="width:180px;"><p style="margin-bottom:30px;">امضا صندوق‌دار</p><p>__________________</p></div>
-                        <div style="width:180px;"><p style="margin-bottom:30px;">تایید مدیریت ${restaurantSettings.brandName}</p><p>__________________</p></div>
+                    <p style="font-size:12px; color:#334155; margin-bottom:22px;"><strong>یادداشت:</strong> ${sh.notes || 'بدون یادداشت'}</p>
+                    <div style="display:flex; justify-content:space-between; margin-top:26px; font-size:12px; text-align:center; color:#0f172a;">
+                        <div style="width:200px;"><div style="margin-bottom:28px;">امضا صندوق‌دار</div><div>____________________</div></div>
+                        <div style="width:200px;"><div style="margin-bottom:28px;">تایید مدیریت ${restaurantSettings.brandName}</div><div>____________________</div></div>
                     </div>
                 </div>
             `;
 
-            const opt = {
-                margin: 8,
-                filename: `Orkideh_ShiftReport_${Date.now()}.pdf`,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: { scale: 2 },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-            };
-
             showToast('در حال صدور گزارش PDF تسویه شیفت...');
-            html2pdf().from(container).set(opt).save().then(() => {
-                container.style.display = 'none';
-            });
+            await exportElementToCleanPDF(html, `Orkideh_ShiftReport_${Date.now()}.pdf`, 'a4');
         };
 
         window.openInvoiceModal = function() {
@@ -2012,76 +2416,100 @@
                     <td>${item.qty}</td>
                     <td>${new Intl.NumberFormat('fa-IR').format(item.price)}</td>
                     <td style="color:var(--neon-amber); font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(item.price * item.qty)}</td>
-                    <td><button class="btn btn-danger" style="padding:2px 6px;" onclick="removeInvoiceItem(${idx})"><i class="fa-solid fa-trash"></i></button></td>
+                    <td><button type="button" class="btn btn-danger" style="padding:2px 6px;" onclick="removeInvoiceItem(${idx})"><i class="fa-solid fa-trash"></i></button></td>
                 </tr>
             `).join('') || `<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">هیچ آیتمی اضافه نشده است.</td></tr>`;
         };
 
-        function computeInvoiceTotals() {
-            const subTotal = currentInvoiceItems.reduce((acc, item) => acc + (item.price * item.qty), 0);
+        function computeInvoiceTotalsForItems(itemsList) {
+            const subTotal = (itemsList || []).reduce((acc, item) => acc + ((Number(item.price) || 0) * (Number(item.qty) || 1)), 0);
             const taxPct = Number(restaurantSettings.taxPercent) || 0;
             const taxAmount = Math.round(subTotal * (taxPct / 100));
             return { subTotal, taxPct, taxAmount, grandTotal: subTotal + taxAmount };
         }
 
-        window.renderInvoicePreview = function() {
-            const tableNum = document.getElementById('invTableNum').value;
-            const dateStr = document.getElementById('invDate').value;
-            const payMethod = document.getElementById('invPayMethod').value;
-            const { subTotal, taxPct, taxAmount, grandTotal } = computeInvoiceTotals();
-
-            let rowsHtml = currentInvoiceItems.map((item, i) => `
-                <tr style="border-bottom:1px solid #ddd; text-align:center; font-size:12px;">
-                    <td style="padding:6px; border:1px solid #ccc;">${i+1}</td>
-                    <td style="padding:6px; border:1px solid #ccc; text-align:right;">${item.name}</td>
-                    <td style="padding:6px; border:1px solid #ccc;">${item.qty}</td>
-                    <td style="padding:6px; border:1px solid #ccc;">${new Intl.NumberFormat('fa-IR').format(item.price)}</td>
-                    <td style="padding:6px; border:1px solid #ccc; font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(item.price * item.qty)}</td>
-                </tr>
-            `).join('');
+        function buildInvoicePrintableHtml({ invId = 'پیش‌نمایش', tableNum, dateStr, payMethod, itemsList }) {
+            const { subTotal, taxPct, taxAmount, grandTotal } = computeInvoiceTotalsForItems(itemsList);
+            const rowsHtml = (itemsList || []).map((item, i) => {
+                const qty = Number(item.qty) || 1;
+                const price = Number(item.price) || 0;
+                return `
+                    <tr style="text-align:center; font-size:12px;">
+                        <td style="padding:7px 8px; border:1px solid #cbd5e1;">${i + 1}</td>
+                        <td style="padding:7px 8px; border:1px solid #cbd5e1; text-align:right; font-weight:700;">${item.name}</td>
+                        <td style="padding:7px 8px; border:1px solid #cbd5e1;">${new Intl.NumberFormat('fa-IR').format(qty)}</td>
+                        <td style="padding:7px 8px; border:1px solid #cbd5e1;">${new Intl.NumberFormat('fa-IR').format(price)}</td>
+                        <td style="padding:7px 8px; border:1px solid #cbd5e1; font-weight:700;">${new Intl.NumberFormat('fa-IR').format(price * qty)}</td>
+                    </tr>
+                `;
+            }).join('');
 
             const taxRowHtml = taxPct > 0
-                ? `<div style="display:flex; justify-content:space-between; font-size:11px; color:#555; margin-bottom:6px;">
+                ? `<div style="display:flex; justify-content:space-between; font-size:11.5px; color:#475569; margin-bottom:8px;">
                         <span>جمع کل اقلام: ${new Intl.NumberFormat('fa-IR').format(subTotal)} تومان</span>
                         <span>مالیات / حق سرویس (${new Intl.NumberFormat('fa-IR').format(taxPct)}٪): ${new Intl.NumberFormat('fa-IR').format(taxAmount)} تومان</span>
                    </div>`
                 : '';
 
-            document.getElementById('printableInvoiceArea').innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #d97706; padding-bottom:10px; margin-bottom:12px;">
-                    <div>
-                        <h2 style="margin:0; color:#000; font-size:18px;">${restaurantSettings.brandName}</h2>
-                        <p style="margin:2px 0 0 0; font-size:10px; color:#555;">فاکتور فروش رسمی سرویس رستوران</p>
+            const contactLines = [
+                restaurantSettings.phone ? `تلفن: ${restaurantSettings.phone}` : '',
+                restaurantSettings.address ? `آدرس: ${restaurantSettings.address}` : ''
+            ].filter(Boolean).join(' | ');
+
+            const footerHtml = restaurantSettings.invoiceFooter
+                ? `<p style="margin-top:12px; text-align:center; font-size:11.5px; color:#334155;">${restaurantSettings.invoiceFooter}</p>`
+                : '';
+
+            return `
+                <div style="background:#ffffff; color:#0f172a; padding:18px; font-family:'Vazirmatn', Tahoma, sans-serif; direction:rtl; text-align:right;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #d97706; padding-bottom:10px; margin-bottom:12px;">
+                        <div>
+                            <h2 style="margin:0; color:#0f172a; font-size:18px;">${restaurantSettings.brandName}</h2>
+                            <p style="margin:3px 0 0 0; font-size:11px; color:#475569;">${contactLines || 'فاکتور فروش رسمی سرویس رستوران'}</p>
+                        </div>
+                        <div style="text-align:left; font-size:11.5px; color:#1e293b;">
+                            <div><strong>شماره:</strong> ${invId}</div>
+                            <div style="margin-top:2px;"><strong>تاریخ:</strong> ${dateStr}</div>
+                            <div style="margin-top:2px;"><strong>میز/مهمان:</strong> ${tableNum}</div>
+                        </div>
                     </div>
-                    <div style="text-align:left; font-size:11px; color:#333;">
-                        <p style="margin:0;"><strong>تاریخ:</strong> ${dateStr}</p>
-                        <p style="margin:2px 0 0 0;"><strong>شماره/میز:</strong> ${tableNum}</p>
+
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
+                        <thead>
+                            <tr style="background:#f1f5f9; font-size:11.5px; color:#0f172a;">
+                                <th style="padding:7px 8px; border:1px solid #cbd5e1; width:42px;">#</th>
+                                <th style="padding:7px 8px; border:1px solid #cbd5e1; text-align:right;">نام غذا / آیتم</th>
+                                <th style="padding:7px 8px; border:1px solid #cbd5e1; width:64px;">تعداد</th>
+                                <th style="padding:7px 8px; border:1px solid #cbd5e1; width:110px;">قیمت واحد</th>
+                                <th style="padding:7px 8px; border:1px solid #cbd5e1; width:120px;">مبلغ کل</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml || '<tr><td colspan="5" style="text-align:center; padding:12px; border:1px solid #cbd5e1; color:#64748b;">آیتمی انتخاب نشده است</td></tr>'}</tbody>
+                    </table>
+
+                    ${taxRowHtml}
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px; font-weight:800; background:#fffbeb; padding:9px 12px; border-radius:8px; border:1px solid #fcd34d; color:#0f172a;">
+                        <span>پرداخت: ${payMethod}</span>
+                        <span>مبلغ قابل پرداخت: ${new Intl.NumberFormat('fa-IR').format(grandTotal)} تومان</span>
                     </div>
-                </div>
 
-                <table style="width:100%; border-collapse:collapse; margin-bottom:12px;">
-                    <thead>
-                        <tr style="background:#f3f4f6; font-size:11px;">
-                            <th style="padding:6px; border:1px solid #ccc;">#</th>
-                            <th style="padding:6px; border:1px solid #ccc; text-align:right;">نام غذا / آیتم</th>
-                            <th style="padding:6px; border:1px solid #ccc;">تعداد</th>
-                            <th style="padding:6px; border:1px solid #ccc;">قیمت واحد</th>
-                            <th style="padding:6px; border:1px solid #ccc;">مبلغ کل</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rowsHtml || '<tr><td colspan="5" style="text-align:center; padding:10px;">آیتمی انتخاب نشده است</td></tr>'}</tbody>
-                </table>
-
-                ${taxRowHtml}
-
-                <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:bold; background:#fffbeb; padding:8px 12px; border-radius:6px; border:1px solid #fde68a;">
-                    <span>پرداخت: ${payMethod}</span>
-                    <span>مبلغ قابل پرداخت: ${new Intl.NumberFormat('fa-IR').format(grandTotal)} تومان</span>
+                    ${footerHtml}
                 </div>
             `;
+        }
+
+        window.renderInvoicePreview = function() {
+            document.getElementById('printableInvoiceArea').innerHTML = buildInvoicePrintableHtml({
+                invId: 'جدید',
+                tableNum: document.getElementById('invTableNum').value,
+                dateStr: document.getElementById('invDate').value,
+                payMethod: document.getElementById('invPayMethod').value,
+                itemsList: currentInvoiceItems
+            });
         };
 
-        window.saveAndDownloadInvoicePDF = function() {
+        window.saveAndDownloadInvoicePDF = async function() {
             if(currentInvoiceItems.length === 0) {
                 showCustomDialog({
                     title: 'فاکتور خالی است',
@@ -2092,49 +2520,85 @@
                 return;
             }
 
-            const { grandTotal } = computeInvoiceTotals();
+            const itemsCopy = currentInvoiceItems.map(it => ({
+                id: it.id,
+                name: it.name,
+                qty: Number(it.qty) || 1,
+                price: Number(it.price) || 0,
+                cost: Number(it.cost) || 0
+            }));
+            const { grandTotal } = computeInvoiceTotalsForItems(itemsCopy);
             const invObj = {
                 id: 'OR-' + Math.floor(1000 + Math.random() * 9000),
                 table: document.getElementById('invTableNum').value,
                 date: document.getElementById('invDate').value,
                 payMethod: document.getElementById('invPayMethod').value,
                 totalAmount: grandTotal,
-                items: [...currentInvoiceItems]
+                items: itemsCopy
             };
 
             invoices.unshift(invObj);
             saveLocalData(false);
+            closeInvoiceModal();
+            renderAdminTable();
+            if (document.getElementById('tab-invoices').classList.contains('active')) {
+                renderInvoiceHistory();
+            }
 
-            const element = document.getElementById('printableInvoiceArea');
-            const opt = {
-                margin:       5,
-                filename:     `Orkideh_Invoice_${invObj.id}.pdf`,
-                image:        { type: 'jpeg', quality: 0.98 },
-                html2canvas:  { scale: 2 },
-                jsPDF:        { unit: 'mm', format: 'a5', orientation: 'portrait' }
-            };
+            showToast('فاکتور ثبت شد؛ در حال ساخت فایل PDF...');
+            await exportElementToCleanPDF(
+                buildInvoicePrintableHtml({
+                    invId: invObj.id,
+                    tableNum: invObj.table,
+                    dateStr: invObj.date,
+                    payMethod: invObj.payMethod,
+                    itemsList: invObj.items
+                }),
+                `Orkideh_Invoice_${invObj.id}.pdf`,
+                'a4'
+            );
+        };
 
-            showToast('فاکتور ثبت و فایل PDF دانلود شد.');
-            html2pdf().from(element).set(opt).save().then(() => {
-                closeInvoiceModal();
-                renderAdminTable();
-            });
+        window.downloadSavedInvoicePDF = async function(idx) {
+            const inv = invoices[idx];
+            if (!inv) return;
+            showToast(`در حال دانلود PDF فاکتور ${inv.id}...`);
+            await exportElementToCleanPDF(
+                buildInvoicePrintableHtml({
+                    invId: inv.id,
+                    tableNum: inv.table,
+                    dateStr: inv.date,
+                    payMethod: inv.payMethod,
+                    itemsList: inv.items || []
+                }),
+                `Orkideh_Invoice_${inv.id}.pdf`,
+                'a4'
+            );
         };
 
         window.renderInvoiceHistory = function() {
             const tbody = document.getElementById('invoiceTableBody');
-            tbody.innerHTML = invoices.map((inv, idx) => `
-                <tr>
-                    <td style="font-weight:bold; color:var(--neon-amber);">${inv.id}</td>
-                    <td>${inv.table}</td>
-                    <td>${inv.date}</td>
-                    <td style="color:var(--neon-green); font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(inv.totalAmount)} تومان</td>
-                    <td>${inv.payMethod}</td>
-                    <td>
-                        <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteInvoice(${idx})" title="حذف فاکتور"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                </tr>
-            `).join('') || `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:20px;">هنوز فاکتوری ثبت نشده است.</td></tr>`;
+            tbody.innerHTML = invoices.map((inv, idx) => {
+                const itemsSummary = Array.isArray(inv.items) && inv.items.length
+                    ? inv.items.map(it => `${it.name} (${new Intl.NumberFormat('fa-IR').format(it.qty || 1)})`).join('، ')
+                    : 'بدون جزئیات اقلام';
+                return `
+                    <tr>
+                        <td style="font-weight:bold; color:var(--neon-amber);">${inv.id}</td>
+                        <td>${inv.table}</td>
+                        <td style="max-width:260px; overflow:hidden; text-overflow:ellipsis; color:#cbd5e1;" title="${itemsSummary}">${itemsSummary}</td>
+                        <td>${inv.date}</td>
+                        <td style="color:var(--neon-green); font-weight:bold;">${new Intl.NumberFormat('fa-IR').format(inv.totalAmount)} تومان</td>
+                        <td>${inv.payMethod}</td>
+                        <td>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn btn-green" style="padding:4px 8px;" onclick="downloadSavedInvoicePDF(${idx})" title="دانلود PDF"><i class="fa-solid fa-file-pdf"></i></button>
+                                <button class="btn btn-danger" style="padding:4px 8px;" onclick="deleteInvoice(${idx})" title="حذف فاکتور"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:20px;">هنوز فاکتوری ثبت نشده است.</td></tr>`;
         };
 
         window.deleteInvoice = function(idx) {
@@ -2151,7 +2615,6 @@
             });
         };
 
-        // PRODUCT MODAL & CRUD
         window.openProductModal = function(id = null) {
             document.getElementById('productForm').reset();
             document.getElementById('editId').value = '';
@@ -2198,6 +2661,7 @@
             }
 
             closeProductModal();
+            populateChefSpecialSelect();
             renderAdminTable();
             saveLocalData(true, rawId ? 'آیتم در منوی مشتری بروزرسانی شد.' : 'آیتم جدید به منوی مشتری ارسال شد.');
         };
@@ -2209,6 +2673,11 @@
                 message: `آیا از حذف «${item ? item.name : 'این آیتم'}» از منو اطمینان دارید؟`,
                 onConfirm: () => {
                     products = products.filter(p => String(p.id) !== String(id));
+                    if (String(restaurantSettings.chefSpecialId) === String(id)) {
+                        restaurantSettings.chefSpecialId = '';
+                        localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
+                    }
+                    populateChefSpecialSelect();
                     renderAdminTable();
                     saveLocalData(true, 'آیتم از منوی مشتری حذف شد.');
                 }
@@ -2274,11 +2743,124 @@
             showToast('QR Code و لینک میز تولید شد.');
         };
 
+        let isCloudSyncBusy = false;
+        let lastLocalMutationAt = 0;
+
+        const origSaveLocalData = saveLocalData;
+        saveLocalData = function(syncMenuToCloud = false, toastMsg = 'تغییرات در منوی مشتری ثبت شد.') {
+            lastLocalMutationAt = Date.now();
+            return origSaveLocalData(syncMenuToCloud, toastMsg);
+        };
+
+        async function runAutoThreeSecondSync() {
+            if (!isCloudConfigured() || isCloudSyncBusy) return;
+            // Skip polling overwrite while user is typing in an input/select/textarea or modal is open
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            const hasOpenModal = !!document.querySelector('.modal.active');
+            if (hasOpenModal || ['INPUT', 'SELECT', 'TEXTAREA'].includes(activeTag)) return;
+
+            isCloudSyncBusy = true;
+            try {
+                const res = await fetch(`${JSONBIN_URL}/latest`, {
+                    method: 'GET',
+                    headers: { 'X-Master-Key': JSONBIN_MASTER_KEY },
+                    cache: 'no-store'
+                });
+                if (!res.ok) return;
+                const json = await res.json();
+                const record = json && json.record ? json.record : null;
+                if (!record) return;
+
+                const remoteUpdatedAt = Number(record.updatedAt) || 0;
+                // If local state has a newer mutation within the last 5s, push it to cloud
+                if (lastUpdatedAt > remoteUpdatedAt) {
+                    await pushMenuToJSONBin(false);
+                    return;
+                }
+
+                // If remote has newer data and user didn't mutate locally in the last 4s, pull & refresh UI
+                if (remoteUpdatedAt > lastUpdatedAt && (Date.now() - lastLocalMutationAt > 4000)) {
+                    let changed = false;
+                    if (Array.isArray(record.products) && record.products.length > 0) {
+                        const localCostMap = new Map(products.map(p => [String(p.id), Number(p.cost) || 0]));
+                        const nextProducts = record.products.map(item => ({
+                            id: String(item.id),
+                            name: item.name || '',
+                            category: item.category || defaultCategories[0],
+                            cost: localCostMap.has(String(item.id)) ? localCostMap.get(String(item.id)) : 0,
+                            price: Number(item.price) || 0,
+                            status: item.status || 'موجود',
+                            desc: item.desc || ''
+                        }));
+                        if (JSON.stringify(nextProducts) !== JSON.stringify(products)) {
+                            products = nextProducts;
+                            localStorage.setItem('orkideh_products', JSON.stringify(products));
+                            changed = true;
+                        }
+                    }
+
+                    if (Array.isArray(record.categories) && record.categories.length > 0) {
+                        if (JSON.stringify(record.categories) !== JSON.stringify(categories)) {
+                            categories = [...record.categories];
+                            localStorage.setItem('orkideh_categories', JSON.stringify(categories));
+                            changed = true;
+                        }
+                    }
+
+                    const nextSettings = {
+                        ...restaurantSettings,
+                        brandName: record.brandName || restaurantSettings.brandName,
+                        brandTagline: record.brandTagline || restaurantSettings.brandTagline,
+                        serviceStatus: record.serviceStatus || restaurantSettings.serviceStatus,
+                        specialBanner: record.specialBanner !== undefined ? record.specialBanner : restaurantSettings.specialBanner,
+                        chefSpecialId: record.chefSpecialId !== undefined ? record.chefSpecialId : restaurantSettings.chefSpecialId,
+                        workingHours: record.workingHours || restaurantSettings.workingHours
+                    };
+                    if (JSON.stringify(nextSettings) !== JSON.stringify(restaurantSettings)) {
+                        restaurantSettings = nextSettings;
+                        localStorage.setItem('orkideh_settings', JSON.stringify(restaurantSettings));
+                        changed = true;
+                    }
+
+                    lastUpdatedAt = remoteUpdatedAt;
+                    localStorage.setItem('orkideh_menu_updated_at', String(lastUpdatedAt));
+
+                    if (changed) {
+                        refreshCategoryFilters();
+                        applyBrandUI();
+                        renderAdminTable();
+                        orkidehSyncChannel.postMessage({ type: 'UPDATE_MENU', timestamp: Date.now() });
+                    }
+                    setAdminCloudBadge('ok', `همگام هر ۳ ثانیه (${products.length} آیتم)`);
+                }
+            } catch (_) {
+                // Silent retry on next 3s tick
+            } finally {
+                isCloudSyncBusy = false;
+            }
+        }
+
+        function startThreeSecondSyncLoop() {
+            setInterval(() => {
+                if (!document.hidden) {
+                    runAutoThreeSecondSync();
+                }
+            }, 3000);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    runAutoThreeSecondSync();
+                }
+            });
+        }
+
         applyBrandUI();
         refreshCategoryFilters();
         renderAdminTable();
         updateLiveShiftPreview();
-        syncInitialMenuFromJSONBin();
+        syncInitialMenuFromJSONBin().then(() => {
+            startThreeSecondSyncLoop();
+        });
     </script>
 </body>
 </html>
